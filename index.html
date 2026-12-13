@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game and Connect 16-bit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b24;--win:#1a2399;--win2:#101870;--ink:#fff;--gold:#ffd23f;--ok:#3ddc6f;--ko:#ff4d5e;--mut:#9fb0ff}
+*{box-sizing:border-box;image-rendering:pixelated}
+body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.8 'Press Start 2P','Courier New',monospace;min-height:100vh;
+ background-image:linear-gradient(var(--bg) 0,#1b0f4a 100%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:9}
+.wrap{max-width:960px;margin:0 auto;padding:14px}
+.win{background:linear-gradient(var(--win),var(--win2));border:4px solid #fff;border-radius:0;box-shadow:0 0 0 4px #000,6px 6px 0 4px #000,inset 0 0 0 4px #3b4be0;padding:16px;margin:8px 4px 14px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px}
+.hud>span{display:flex;align-items:center;gap:6px}
+.scene{position:relative;height:200px;border:4px solid #fff;box-shadow:0 0 0 4px #000;margin:8px 4px 14px;overflow:hidden;background:#1e1458}
+.scene.tall{height:300px}
+.scene svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.logo{position:absolute;top:22px;left:0;right:0;text-align:center;font-size:30px;line-height:1.35;color:var(--gold);text-shadow:3px 3px 0 #d9441e,6px 6px 0 #000;z-index:3}
+.press{animation:blink 1s steps(2) infinite}
+.dmg{position:absolute;z-index:4;font-size:16px;transform:translateX(-50%);animation:rise 1s steps(8) forwards;text-shadow:2px 2px 0 #000}
+.dmg.good{color:var(--gold)}.dmg.bad{color:var(--ko)}
+@keyframes rise{to{transform:translate(-50%,-44px);opacity:0}}
+.pt{position:absolute;width:8px;height:8px;z-index:4;animation:burst .7s steps(7) forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.lungeR{animation:lungeR .5s steps(6)}@keyframes lungeR{50%{transform:translateX(150px)}}
+.lungeL{animation:lungeL .5s steps(6)}@keyframes lungeL{50%{transform:translateX(-150px)}}
+.sprite{position:absolute;bottom:22px;z-index:2}.sprite svg{display:block}.sprite::after{content:'';position:absolute;left:8%;right:8%;bottom:-5px;height:8px;background:rgba(0,0,0,.4)}
+#hero{left:8%}#boss{right:8%}
+.hit{animation:shake .4s steps(4),fl .4s steps(2)}@keyframes fl{50%{filter:brightness(3)}}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.idle{animation:bob 1s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.hp{position:absolute;z-index:3;text-shadow:2px 2px 0 #000;top:8px;font-size:9px;width:42%}
+#hphero{left:8px}#hpboss{right:8px;text-align:right}
+.hpbar{height:12px;background:#000;border:2px solid #fff;margin-top:4px}
+.hpbar i{display:block;height:100%;background:var(--ok);transition:width .4s steps(8)}
+#hpboss .hpbar i{background:var(--ko);margin-left:auto}
+.tag{color:var(--gold);font-size:10px;margin-bottom:10px}
+h2{font-size:14px;line-height:1.8;margin:0 0 14px;font-weight:400;min-height:5.4em}
+.choices{display:grid;gap:10px}
+button.c{font:inherit;font-size:11px;color:#fff;background:#000;border:3px solid #fff;box-shadow:inset -4px -4px 0 #2a2a44,inset 4px 4px 0 #4a4a70;padding:10px 12px;text-align:left;cursor:pointer;position:relative;line-height:1.7;border-radius:0}
+button.c:hover:not(:disabled),button.c:focus-visible{background:#3a2fb0;outline:none}
+button.c:hover:not(:disabled) .L,button.c:focus-visible .L{background:var(--gold);color:#000}
+@keyframes blink{50%{opacity:0}}.L{display:inline-block;width:24px;height:24px;line-height:20px;text-align:center;background:#3a2fb0;border:2px solid #fff;margin-right:12px;font-size:10px;vertical-align:middle}
+button.c.ok{background:#0c5a26;border-color:var(--ok)}button.c.ko{background:#6a1220;border-color:var(--ko)}
+button.c:disabled{cursor:default}
+.btn{font:inherit;font-size:12px;color:#000;background:var(--gold);border:4px solid #fff;box-shadow:4px 4px 0 #000;padding:12px 18px;cursor:pointer;margin-top:14px;border-radius:0}
+.btn:hover,.btn:focus-visible{background:#fff;outline:none}.btn:active{transform:translate(4px,4px);box-shadow:none}
+.fb{margin-top:16px;padding:12px;border:4px solid;background:#000;font-size:11px;line-height:1.9}
+.fb.ok{border-color:var(--ok)}.fb.ko{border-color:var(--ko)}
+.fb h3{margin:0 0 8px;font-size:13px;font-weight:400}.fb.ok h3{color:var(--ok)}.fb.ko h3{color:var(--ko)}
+.fb p{margin:8px 0}.fb b{color:var(--gold);font-weight:400}
+.map{margin-top:14px;background:#06061a;border:4px solid #fff;box-shadow:0 0 0 4px #000;padding:8px}
+.map .t{font-size:10px;color:var(--gold);margin:2px 4px 8px}
+.map svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.map text{font-family:'Press Start 2P','Courier New',monospace}
+.glow{animation:pulse .8s steps(2) infinite}@keyframes pulse{50%{opacity:.65}}
+.center{text-align:center}.center h1{font-size:22px;line-height:1.5;color:var(--gold);text-shadow:4px 4px 0 #000;margin:10px 0 18px;font-weight:400}
+.sm{font-size:10px;color:var(--mut)}
+.snd{position:fixed;right:10px;bottom:10px;z-index:10;font:inherit;font-size:10px;background:#000;color:#fff;border:3px solid #fff;padding:6px 8px;cursor:pointer;border-radius:0}
+@media(max-width:600px){body{font-size:10px}h2{font-size:12px}.scene{height:170px}.scene.tall{height:240px}.sprite svg{width:75%}.logo{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div class="wrap" id="app"></div><button class="snd" id="snd" aria-label="Son">♪ ON</button>
+<script>
+const DATA = {
+  "titre": "Quiz Gestion de projet : Game & Connect",
+  "source": "Kit de gestion de projet pour les jeunes",
+  "version": 1,
+  "categories": {
+    "Comprendre": "Comprendre avant d'agir",
+    "Analyser": "Analyser la situation",
+    "Planifier": "Planifier et s'organiser",
+    "Chiffrer": "Chiffrer le projet",
+    "Global": "Vue d'ensemble"
+  },
+  "carte_finale": {
+    "titre": "Tout le kit en une carte",
+    "centre": "Mon projet",
+    "surligne": [],
+    "branches": [
+      {
+        "label": "1. Comprendre",
+        "enfants": [
+          "Arbre : tronc = problème, racines = causes (Pourquoi ?), branches = conséquences (Et alors ?)",
+          "Enquête : objectif, public, 5 questions max, canal, analyse"
+        ]
+      },
+      {
+        "label": "2. Analyser",
+        "enfants": [
+          "SWOT : Forces et Faiblesses (interne), Opportunités et Menaces (externe)",
+          "PESTEL : Politique, Économique, Socioculturel, Technologique, Écologique, Légal",
+          "Qualités du groupe : on accepte les limites et on adapte"
+        ]
+      },
+      {
+        "label": "3. Planifier",
+        "enfants": [
+          "Gantt : tâches, responsables, compte à rebours (S-4, J+1), bloquants en premier",
+          "Répartition et coordination : binômes, point d'équipe régulier"
+        ]
+      },
+      {
+        "label": "4. Chiffrer",
+        "enfants": [
+          "Budget : quantité × prix, puis le total",
+          "Financement : sources, objectifs, contreparties, total ≥ budget",
+          "Plan B : on adapte, on n'abandonne pas"
+        ]
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "categorie": "Global",
+      "outil": "Carte des outils",
+      "difficulte": "facile",
+      "question": "Dans quel ordre s'enchaînent les 4 grandes étapes de la gestion de projet ?",
+      "choix": [
+        "Planifier → Comprendre → Chiffrer → Analyser",
+        "Comprendre → Analyser → Planifier → Chiffrer",
+        "Chiffrer → Planifier → Analyser → Comprendre",
+        "Analyser → Chiffrer → Comprendre → Planifier"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "On comprend d'abord le problème, on analyse la situation, on planifie, puis on chiffre.",
+      "explications_fausses": {
+        "0": "Planifier avant de comprendre, c'est organiser quelque chose dont on ne connaît pas encore le vrai problème.",
+        "2": "Chiffrer en premier n'a pas de sens : on ne peut pas estimer un coût avant de savoir ce qu'on va faire et qui fait quoi.",
+        "3": "On ne peut pas analyser ni chiffrer avant d'avoir compris le vrai problème : on risque de résoudre le mauvais."
+      },
+      "carte_mentale": {
+        "titre": "Mon projet",
+        "centre": "Mon projet",
+        "branches": [
+          {
+            "label": "1. Comprendre",
+            "enfants": [
+              "Arbre des conséquences",
+              "Enquête"
+            ]
+          },
+          {
+            "label": "2. Analyser",
+            "enfants": [
+              "SWOT",
+              "PESTEL",
+              "Qualités du groupe"
+            ]
+          },
+          {
+            "label": "3. Planifier",
+            "enfants": [
+              "Gantt",
+              "Répartition et coordination"
+            ]
+          },
+          {
+            "label": "4. Chiffrer",
+            "enfants": [
+              "Budget",
+              "Financement",
+              "Plan B"
+            ]
+          }
+        ],
+        "surligne": [
+          "1. Comprendre",
+          "2. Analyser",
+          "3. Planifier",
+          "4. Chiffrer"
+        ]
+      }
+    },
+    {
+      "id": "Q02",
+      "categorie": "Global",
+      "outil": "Carte des outils",
+      "difficulte": "facile",
+      "question": "Quels outils appartiennent à l'étape « Planifier » ?",
+      "choix": [
+        "SWOT et PESTEL",
+        "Budget et financement",
+        "Gantt et répartition / coordination",
+        "Arbre des conséquences et enquête"
+      ],
+      "bonne_reponse": 2,
+      "explication_bonne": "Planifier répond à « Qui fait quoi, et quand ? » et « Comment rester synchronisés ? » : c'est le Gantt et la répartition / coordination.",
+      "explications_fausses": {
+        "0": "SWOT et PESTEL sont des outils d'ANALYSE de la situation.",
+        "1": "Budget et financement sont des outils pour CHIFFRER le projet.",
+        "3": "L'arbre des conséquences et l'enquête servent à COMPRENDRE avant d'agir."
+      },
+      "carte_mentale": {
+        "titre": "Mon projet",
+        "centre": "Mon projet",
+        "branches": [
+          {
+            "label": "1. Comprendre",
+            "enfants": [
+              "Arbre des conséquences",
+              "Enquête"
+            ]
+          },
+          {
+            "label": "2. Analyser",
+            "enfants": [
+              "SWOT",
+              "PESTEL",
+              "Qualités du groupe"
+            ]
+          },
+          {
+            "label": "3. Planifier",
+            "enfants": [
+              "Gantt",
+              "Répartition et coordination"
+            ]
+          },
+          {
+            "label": "4. Chiffrer",
+            "enfants": [
+              "Budget",
+              "Financement",
+              "Plan B"
+            ]
+          }
+        ],
+        "surligne": [
+          "3. Planifier",
+          "Gantt",
+          "Répartition et coordination"
+        ]
+      }
+    },
+    {
+      "id": "Q03",
+      "categorie": "Comprendre",
+      "outil": "Arbre des conséquences",
+      "difficulte": "facile",
+      "question": "Dans l'arbre des conséquences, que représente le tronc ?",
+      "choix": [
+        "Les causes du problème",
+        "Le problème",
+        "Les conséquences du problème",
+        "La solution"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Le tronc, c'est le problème, écrit en une phrase au milieu de l'arbre.",
+      "explications_fausses": {
+        "0": "Les causes sont les RACINES : elles expliquent pourquoi le problème arrive.",
+        "2": "Les conséquences sont les BRANCHES : ce que le problème provoque.",
+        "3": "L'arbre sert d'abord à poser le vrai problème. La solution (le projet) vient ensuite."
+      },
+      "carte_mentale": {
+        "titre": "Arbre des conséquences",
+        "centre": "Arbre des conséquences",
+        "branches": [
+          {
+            "label": "Tronc = le problème",
+            "enfants": [
+              "Écrit en 1 phrase, au milieu"
+            ]
+          },
+          {
+            "label": "Racines = les causes",
+            "enfants": [
+              "Question : « Pourquoi ? »",
+              "Rentrée récente",
+              "Timidité",
+              "Peu d'occasions hors cours"
+            ]
+          },
+          {
+            "label": "Branches = les conséquences",
+            "enfants": [
+              "Question : « Et alors ? »",
+              "Groupes qui ne se mélangent pas",
+              "Moins d'entraide"
+            ]
+          },
+          {
+            "label": "Relire",
+            "enfants": [
+              "S'attaquer au problème, pas aux symptômes"
+            ]
+          }
+        ],
+        "surligne": [
+          "Tronc = le problème"
+        ]
+      }
+    },
+    {
+      "id": "Q04",
+      "categorie": "Comprendre",
+      "outil": "Arbre des conséquences",
+      "difficulte": "facile",
+      "question": "Quelle question te permet de trouver les CAUSES du problème ?",
+      "choix": [
+        "« Et alors ? »",
+        "« Combien ça coûte ? »",
+        "« Pourquoi ? »",
+        "« Qui fait quoi ? »"
+      ],
+      "bonne_reponse": 2,
+      "explication_bonne": "On se demande « pourquoi ? » pour trouver les causes : ce sont les racines de l'arbre.",
+      "explications_fausses": {
+        "0": "« Et alors ? » sert à trouver les CONSÉQUENCES (les branches).",
+        "1": "« Combien ça coûte ? » est la question du budget, bien plus tard dans le projet.",
+        "3": "« Qui fait quoi ? » est la question du Gantt, à l'étape Planifier."
+      },
+      "carte_mentale": {
+        "titre": "Arbre des conséquences",
+        "centre": "Arbre des conséquences",
+        "branches": [
+          {
+            "label": "Tronc = le problème",
+            "enfants": [
+              "Écrit en 1 phrase, au milieu"
+            ]
+          },
+          {
+            "label": "Racines = les causes",
+            "enfants": [
+              "Question : « Pourquoi ? »",
+              "Rentrée récente",
+              "Timidité",
+              "Peu d'occasions hors cours"
+            ]
+          },
+          {
+            "label": "Branches = les conséquences",
+            "enfants": [
+              "Question : « Et alors ? »",
+              "Groupes qui ne se mélangent pas",
+              "Moins d'entraide"
+            ]
+          },
+          {
+            "label": "Relire",
+            "enfants": [
+              "S'attaquer au problème, pas aux symptômes"
+            ]
+          }
+        ],
+        "surligne": [
+          "Question : « Pourquoi ? »",
+          "Racines = les causes"
+        ]
+      }
+    },
+    {
+      "id": "Q05",
+      "categorie": "Analyser",
+      "outil": "SWOT",
+      "difficulte": "moyen",
+      "question": "Dans le SWOT de Game & Connect, « budget limité » est…",
+      "choix": [
+        "Une opportunité",
+        "Une menace",
+        "Une force",
+        "Une faiblesse"
+      ],
+      "bonne_reponse": 3,
+      "explication_bonne": "Le budget limité vient de nous (interne) et c'est un manque : c'est une faiblesse.",
+      "explications_fausses": {
+        "0": "Une opportunité est EXTERNE et nous aide ; un budget limité ne nous aide pas.",
+        "1": "Une menace est EXTERNE. Le budget est une ressource interne.",
+        "2": "Une force est ce qu'on fait bien ; un budget limité est un manque."
+      },
+      "carte_mentale": {
+        "titre": "SWOT",
+        "centre": "SWOT",
+        "branches": [
+          {
+            "label": "Interne (dépend de nous)",
+            "enfants": [
+              "Forces : public réuni sur le même campus",
+              "Faiblesses : budget limité"
+            ]
+          },
+          {
+            "label": "Externe (ne dépend pas de nous)",
+            "enfants": [
+              "Opportunités : besoin de cohésion en début d'année",
+              "Menaces : faible participation"
+            ]
+          }
+        ],
+        "surligne": [
+          "Interne (dépend de nous)",
+          "Faiblesses : budget limité"
+        ]
+      }
+    },
+    {
+      "id": "Q06",
+      "categorie": "Analyser",
+      "outil": "SWOT",
+      "difficulte": "facile",
+      "question": "Quelles lettres du SWOT décrivent des éléments INTERNES (qui dépendent de toi) ?",
+      "choix": [
+        "Forces et Faiblesses",
+        "Opportunités et Menaces",
+        "Forces et Menaces",
+        "Faiblesses et Opportunités"
+      ],
+      "bonne_reponse": 0,
+      "explication_bonne": "Forces et Faiblesses sont internes. Opportunités et Menaces sont externes.",
+      "explications_fausses": {
+        "1": "Opportunités et Menaces sont EXTERNES : elles ne dépendent pas de toi.",
+        "2": "Les Menaces sont externes : le mélange interne / externe est faux.",
+        "3": "Les Opportunités sont externes : le mélange interne / externe est faux."
+      },
+      "carte_mentale": {
+        "titre": "SWOT",
+        "centre": "SWOT",
+        "branches": [
+          {
+            "label": "Interne (dépend de nous)",
+            "enfants": [
+              "Forces : public réuni sur le même campus",
+              "Faiblesses : budget limité"
+            ]
+          },
+          {
+            "label": "Externe (ne dépend pas de nous)",
+            "enfants": [
+              "Opportunités : besoin de cohésion en début d'année",
+              "Menaces : faible participation"
+            ]
+          }
+        ],
+        "surligne": [
+          "Interne (dépend de nous)",
+          "Forces : public réuni sur le même campus",
+          "Faiblesses : budget limité"
+        ]
+      }
+    },
+    {
+      "id": "Q07",
+      "categorie": "Analyser",
+      "outil": "SWOT",
+      "difficulte": "moyen",
+      "question": "« Beaucoup de désistements le soir même. » C'est…",
+      "choix": [
+        "Une force",
+        "Une menace",
+        "Une opportunité"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Les désistements ne dépendent pas que de nous (externe) et ils peuvent faire échouer la soirée : c'est une menace, comme la faible participation.",
+      "explications_fausses": {
+        "0": "Une force est INTERNE et positive. Des désistements ne sont pas une qualité de l'équipe.",
+        "2": "Une opportunité est EXTERNE mais elle nous AIDE. Ici, les désistements nous nuisent."
+      },
+      "carte_mentale": {
+        "titre": "SWOT",
+        "centre": "SWOT",
+        "branches": [
+          {
+            "label": "Interne (dépend de nous)",
+            "enfants": [
+              "Forces : public réuni sur le même campus",
+              "Faiblesses : budget limité"
+            ]
+          },
+          {
+            "label": "Externe (ne dépend pas de nous)",
+            "enfants": [
+              "Opportunités : besoin de cohésion en début d'année",
+              "Menaces : faible participation"
+            ]
+          }
+        ],
+        "surligne": [
+          "Externe (ne dépend pas de nous)",
+          "Menaces : faible participation"
+        ]
+      }
+    },
+    {
+      "id": "Q08",
+      "categorie": "Analyser",
+      "outil": "SWOT",
+      "difficulte": "moyen",
+      "question": "« Notre équipe a des rôles bien répartis. » C'est…",
+      "choix": [
+        "Une force",
+        "Une faiblesse",
+        "Une opportunité",
+        "Une menace"
+      ],
+      "bonne_reponse": 0,
+      "explication_bonne": "Cela dépend de nous (interne) et c'est un point fort : c'est une force.",
+      "explications_fausses": {
+        "1": "Une faiblesse est un manque INTERNE. Des rôles bien répartis sont au contraire un atout.",
+        "2": "Une opportunité vient de l'EXTÉRIEUR. Ici, c'est l'organisation de l'équipe elle-même.",
+        "3": "Une menace vient de l'EXTÉRIEUR et peut nous bloquer. Ce n'est pas le cas ici."
+      },
+      "carte_mentale": {
+        "titre": "SWOT",
+        "centre": "SWOT",
+        "branches": [
+          {
+            "label": "Interne (dépend de nous)",
+            "enfants": [
+              "Forces : public réuni sur le même campus",
+              "Faiblesses : budget limité"
+            ]
+          },
+          {
+            "label": "Externe (ne dépend pas de nous)",
+            "enfants": [
+              "Opportunités : besoin de cohésion en début d'année",
+              "Menaces : faible participation"
+            ]
+          }
+        ],
+        "surligne": [
+          "Interne (dépend de nous)",
+          "Forces : public réuni sur le même campus"
+        ]
+      }
+    },
+    {
+      "id": "Q09",
+      "categorie": "Analyser",
+      "outil": "PESTEL",
+      "difficulte": "facile",
+      "question": "Dans PESTEL, que signifie la lettre S ?",
+      "choix": [
+        "Social",
+        "Stratégique",
+        "Sécurité",
+        "Socioculturel"
+      ],
+      "bonne_reponse": 3,
+      "explication_bonne": "S = Socioculturel : qu'est-ce qui plaît à ton public ? (jeux, karaoké, activités pour les timides).",
+      "explications_fausses": {
+        "0": "Le mot exact est « Socioculturel » : il inclut les goûts et la culture du public.",
+        "1": "« Stratégique » n'est pas un facteur du PESTEL.",
+        "2": "La sécurité est une tâche du projet, pas une lettre du PESTEL."
+      },
+      "carte_mentale": {
+        "titre": "PESTEL : 6 facteurs extérieurs",
+        "centre": "PESTEL : 6 facteurs extérieurs",
+        "branches": [
+          {
+            "label": "P = Politique",
+            "enfants": [
+              "Accord de l'IUT pour la salle"
+            ]
+          },
+          {
+            "label": "E = Économique",
+            "enfants": [
+              "Entrée gratuite, financement à trouver"
+            ]
+          },
+          {
+            "label": "S = Socioculturel",
+            "enfants": [
+              "Jeux, karaoké, activités pour les timides"
+            ]
+          },
+          {
+            "label": "T = Technologique",
+            "enfants": [
+              "Inscription en ligne, enceinte, playlist"
+            ]
+          },
+          {
+            "label": "E = Écologique",
+            "enfants": [
+              "Poubelles de tri, vaisselle recyclable"
+            ]
+          },
+          {
+            "label": "L = Légal",
+            "enfants": [
+              "Règlement de l'IUT, droit à l'image"
+            ]
+          }
+        ],
+        "surligne": [
+          "P = Politique",
+          "S = Socioculturel"
+        ]
+      }
+    },
+    {
+      "id": "Q10",
+      "categorie": "Analyser",
+      "outil": "PESTEL",
+      "difficulte": "moyen",
+      "question": "« Obtenir l'accord de l'IUT pour la salle » relève de quel facteur PESTEL ?",
+      "choix": [
+        "Politique",
+        "Légal",
+        "Économique",
+        "Technologique"
+      ],
+      "bonne_reponse": 0,
+      "explication_bonne": "Le P pose la question « faut-il l'accord de quelqu'un ? ». Ici, l'IUT doit autoriser la salle.",
+      "explications_fausses": {
+        "1": "Le Légal concerne les RÈGLES à respecter (règlement, droit à l'image), pas l'accord d'une personne.",
+        "2": "L'Économique concerne les moyens financiers des participants.",
+        "3": "Le Technologique concerne les outils (inscription en ligne, enceinte)."
+      },
+      "carte_mentale": {
+        "titre": "PESTEL : 6 facteurs extérieurs",
+        "centre": "PESTEL : 6 facteurs extérieurs",
+        "branches": [
+          {
+            "label": "P = Politique",
+            "enfants": [
+              "Accord de l'IUT pour la salle"
+            ]
+          },
+          {
+            "label": "E = Économique",
+            "enfants": [
+              "Entrée gratuite, financement à trouver"
+            ]
+          },
+          {
+            "label": "S = Socioculturel",
+            "enfants": [
+              "Jeux, karaoké, activités pour les timides"
+            ]
+          },
+          {
+            "label": "T = Technologique",
+            "enfants": [
+              "Inscription en ligne, enceinte, playlist"
+            ]
+          },
+          {
+            "label": "E = Écologique",
+            "enfants": [
+              "Poubelles de tri, vaisselle recyclable"
+            ]
+          },
+          {
+            "label": "L = Légal",
+            "enfants": [
+              "Règlement de l'IUT, droit à l'image"
+            ]
+          }
+        ],
+        "surligne": [
+          "P = Politique",
+          "Accord de l'IUT pour la salle"
+        ]
+      }
+    },
+    {
+      "id": "Q11",
+      "categorie": "Analyser",
+      "outil": "PESTEL",
+      "difficulte": "moyen",
+      "question": "Le droit à l'image des participants sur les photos relève de quel facteur ?",
+      "choix": [
+        "Écologique",
+        "Socioculturel",
+        "Politique",
+        "Légal"
+      ],
+      "bonne_reponse": 3,
+      "explication_bonne": "Le L pose la question « quelles règles respecter ? ». Le droit à l'image est une règle de loi.",
+      "explications_fausses": {
+        "0": "L'Écologique concerne l'impact sur l'environnement (tri, vaisselle recyclable).",
+        "1": "Le Socioculturel concerne ce qui plaît au public.",
+        "2": "Le Politique concerne l'accord de quelqu'un, pas une règle de loi."
+      },
+      "carte_mentale": {
+        "titre": "PESTEL : 6 facteurs extérieurs",
+        "centre": "PESTEL : 6 facteurs extérieurs",
+        "branches": [
+          {
+            "label": "P = Politique",
+            "enfants": [
+              "Accord de l'IUT pour la salle"
+            ]
+          },
+          {
+            "label": "E = Économique",
+            "enfants": [
+              "Entrée gratuite, financement à trouver"
+            ]
+          },
+          {
+            "label": "S = Socioculturel",
+            "enfants": [
+              "Jeux, karaoké, activités pour les timides"
+            ]
+          },
+          {
+            "label": "T = Technologique",
+            "enfants": [
+              "Inscription en ligne, enceinte, playlist"
+            ]
+          },
+          {
+            "label": "E = Écologique",
+            "enfants": [
+              "Poubelles de tri, vaisselle recyclable"
+            ]
+          },
+          {
+            "label": "L = Légal",
+            "enfants": [
+              "Règlement de l'IUT, droit à l'image"
+            ]
+          }
+        ],
+        "surligne": [
+          "L = Légal",
+          "Règlement de l'IUT, droit à l'image"
+        ]
+      }
+    },
+    {
+      "id": "Q12",
+      "categorie": "Analyser",
+      "outil": "PESTEL",
+      "difficulte": "moyen",
+      "question": "L'inscription en ligne et la playlist diffusée sur une enceinte relèvent de quel facteur PESTEL ?",
+      "choix": [
+        "Économique",
+        "Socioculturel",
+        "Technologique",
+        "Écologique"
+      ],
+      "bonne_reponse": 2,
+      "explication_bonne": "Le T répond à « quels outils utiliser ? » : formulaire en ligne, enceinte, playlist.",
+      "explications_fausses": {
+        "0": "L'Économique concerne les moyens des participants (entrée gratuite, financement).",
+        "1": "Le Socioculturel concerne ce qui plaît au public (jeux, karaoké).",
+        "3": "L'Écologique concerne l'impact sur l'environnement (tri, vaisselle recyclable)."
+      },
+      "carte_mentale": {
+        "titre": "PESTEL : 6 facteurs extérieurs",
+        "centre": "PESTEL : 6 facteurs extérieurs",
+        "branches": [
+          {
+            "label": "P = Politique",
+            "enfants": [
+              "Accord de l'IUT pour la salle"
+            ]
+          },
+          {
+            "label": "E = Économique",
+            "enfants": [
+              "Entrée gratuite, financement à trouver"
+            ]
+          },
+          {
+            "label": "S = Socioculturel",
+            "enfants": [
+              "Jeux, karaoké, activités pour les timides"
+            ]
+          },
+          {
+            "label": "T = Technologique",
+            "enfants": [
+              "Inscription en ligne, enceinte, playlist"
+            ]
+          },
+          {
+            "label": "E = Écologique",
+            "enfants": [
+              "Poubelles de tri, vaisselle recyclable"
+            ]
+          },
+          {
+            "label": "L = Légal",
+            "enfants": [
+              "Règlement de l'IUT, droit à l'image"
+            ]
+          }
+        ],
+        "surligne": [
+          "T = Technologique",
+          "Inscription en ligne, enceinte, playlist"
+        ]
+      }
+    },
+    {
+      "id": "Q13",
+      "categorie": "Planifier",
+      "outil": "Gantt",
+      "difficulte": "moyen",
+      "question": "Après avoir listé toutes les tâches, quelle est l'étape suivante ?",
+      "choix": [
+        "Colorier les semaines",
+        "Donner un responsable à chaque tâche",
+        "Faire le budget",
+        "Faire une enquête"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Chaque tâche a un responsable : sans nom, personne ne se sent responsable. Les semaines se colorient ensuite.",
+      "explications_fausses": {
+        "0": "Colorier se fait à l'étape 4, après le responsable et le compte à rebours.",
+        "2": "Le budget est une étape à part (Chiffrer).",
+        "3": "L'enquête appartient à l'étape Comprendre."
+      },
+      "carte_mentale": {
+        "titre": "Diagramme de Gantt",
+        "centre": "Diagramme de Gantt",
+        "branches": [
+          {
+            "label": "1. Lister les tâches",
+            "enfants": [
+              "Toutes les tâches du projet"
+            ]
+          },
+          {
+            "label": "2. Un responsable par tâche",
+            "enfants": [
+              "Qui fait quoi ?"
+            ]
+          },
+          {
+            "label": "3. Compte à rebours",
+            "enfants": [
+              "S-4 = 4 semaines avant le jour J",
+              "J+1 = le lendemain"
+            ]
+          },
+          {
+            "label": "4. Colorier les semaines",
+            "enfants": [
+              "Une ligne par tâche"
+            ]
+          },
+          {
+            "label": "5. Priorité",
+            "enfants": [
+              "Placer en premier ce qui peut tout bloquer"
+            ]
+          }
+        ],
+        "surligne": [
+          "2. Un responsable par tâche"
+        ]
+      }
+    },
+    {
+      "id": "Q14",
+      "categorie": "Planifier",
+      "outil": "Répartition et coordination",
+      "difficulte": "facile",
+      "question": "Quelle action aide le plus à rester synchronisés dans l'équipe ?",
+      "choix": [
+        "Un point d'équipe régulier",
+        "Travailler chacun dans son coin",
+        "Tout faire à une seule personne",
+        "Attendre la veille pour se parler"
+      ],
+      "bonne_reponse": 0,
+      "explication_bonne": "Répartition et coordination répondent à « comment rester synchronisés ? ». Un point régulier évite les surprises.",
+      "explications_fausses": {
+        "1": "Sans échange, chacun avance sans savoir où en sont les autres.",
+        "2": "Une seule personne s'épuise et tout bloque si elle est absente.",
+        "3": "Trop tard pour corriger un problème : il faut se voir régulièrement."
+      },
+      "carte_mentale": {
+        "titre": "Répartition et coordination",
+        "centre": "Répartition et coordination",
+        "branches": [
+          {
+            "label": "Question magique",
+            "enfants": [
+              "Comment rester synchronisés ?"
+            ]
+          },
+          {
+            "label": "Répartition",
+            "enfants": [
+              "Un responsable par tâche",
+              "Binômes pour se compléter"
+            ]
+          },
+          {
+            "label": "Coordination",
+            "enfants": [
+              "Groupe de messagerie",
+              "Point d'équipe régulier"
+            ]
+          }
+        ],
+        "surligne": [
+          "Coordination",
+          "Point d'équipe régulier"
+        ]
+      }
+    },
+    {
+      "id": "Q15",
+      "categorie": "Chiffrer",
+      "outil": "Budget",
+      "difficulte": "facile",
+      "question": "Dans un budget, quelle hypothèse sert à calculer le coût d'une ligne ?",
+      "choix": [
+        "prix + quantité",
+        "quantité × prix",
+        "prix ÷ quantité",
+        "quantité − prix"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Le coût d'une ligne = quantité × prix. Ex. 25 pizzas × 9,98 € = 249,50 €.",
+      "explications_fausses": {
+        "0": "On n'additionne pas une quantité et un prix : ils n'ont pas la même unité.",
+        "2": "La division donnerait un nombre qui n'a pas de sens ici.",
+        "3": "La soustraction n'a pas de sens pour un coût."
+      },
+      "carte_mentale": {
+        "titre": "Budget : combien ça coûte ?",
+        "centre": "Budget : combien ça coûte ?",
+        "branches": [
+          {
+            "label": "1. Lister les postes",
+            "enfants": [
+              "Pizzas, boissons, snacks…"
+            ]
+          },
+          {
+            "label": "2. Hypothèse",
+            "enfants": [
+              "quantité × prix",
+              "25 pizzas × 9,98 € = 249,50 €"
+            ]
+          },
+          {
+            "label": "3. Calculer",
+            "enfants": [
+              "Coût de chaque ligne",
+              "Puis le total"
+            ]
+          },
+          {
+            "label": "Matériel prêté",
+            "enfants": [
+              "Enceinte, lumières, salle : 0 €"
+            ]
+          }
+        ],
+        "surligne": [
+          "2. Hypothèse",
+          "quantité × prix"
+        ]
+      }
+    },
+    {
+      "id": "Q16",
+      "categorie": "Chiffrer",
+      "outil": "Budget",
+      "difficulte": "moyen",
+      "question": "L'enceinte, les lumières et la salle sont prêtées. Que note-t-on dans le budget ?",
+      "choix": [
+        "Rien, on les oublie",
+        "0 € pour cette ligne",
+        "Un prix inventé",
+        "Le prix neuf du matériel"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "On liste quand même le poste avec 0 € : le budget montre tout ce qui est utilisé, même gratuit.",
+      "explications_fausses": {
+        "0": "Un poste oublié est un coût caché si le prêt tombe à l'eau.",
+        "2": "Un prix inventé fausse le budget.",
+        "3": "Le matériel est prêté : le coût réel pour le projet est de 0 €."
+      },
+      "carte_mentale": {
+        "titre": "Budget : combien ça coûte ?",
+        "centre": "Budget : combien ça coûte ?",
+        "branches": [
+          {
+            "label": "1. Lister les postes",
+            "enfants": [
+              "Pizzas, boissons, snacks…"
+            ]
+          },
+          {
+            "label": "2. Hypothèse",
+            "enfants": [
+              "quantité × prix",
+              "25 pizzas × 9,98 € = 249,50 €"
+            ]
+          },
+          {
+            "label": "3. Calculer",
+            "enfants": [
+              "Coût de chaque ligne",
+              "Puis le total"
+            ]
+          },
+          {
+            "label": "Matériel prêté",
+            "enfants": [
+              "Enceinte, lumières, salle : 0 €"
+            ]
+          }
+        ],
+        "surligne": [
+          "Matériel prêté"
+        ]
+      }
+    },
+    {
+      "id": "Q17",
+      "categorie": "Chiffrer",
+      "outil": "Financement",
+      "difficulte": "facile",
+      "question": "Le budget répond à « combien ça coûte ? ». À quelle question répond le financement ?",
+      "choix": [
+        "« Quand ? »",
+        "« D'où vient l'argent ? »",
+        "« Pourquoi ? »",
+        "« Qui participe ? »"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Le financement répond à « qui paie ? » : sources (aide d'une structure, vente, partenaire), objectifs et contreparties.",
+      "explications_fausses": {
+        "0": "« Quand ? » est la question du Gantt.",
+        "2": "« Pourquoi ? » est la question des causes dans l'arbre.",
+        "3": "Participants : question de l'enquête et des inscriptions."
+      },
+      "carte_mentale": {
+        "titre": "Financement : qui paie ?",
+        "centre": "Financement : qui paie ?",
+        "branches": [
+          {
+            "label": "1. Lister les sources",
+            "enfants": [
+              "Aide d'une structure, vente, partenaire"
+            ]
+          },
+          {
+            "label": "2. Objectif en euros",
+            "enfants": [
+              "Subvention 200 € + gâteaux 300 €"
+            ]
+          },
+          {
+            "label": "3. Contrepartie",
+            "enfants": [
+              "Ce qu'on offre en échange"
+            ]
+          },
+          {
+            "label": "4. Un responsable par source",
+            "enfants": [
+              "Qui s'en occupe ?"
+            ]
+          },
+          {
+            "label": "5. Vérifier",
+            "enfants": [
+              "Total visé 500 € ≥ budget 493,19 €"
+            ]
+          }
+        ],
+        "surligne": [
+          "1. Lister les sources",
+          "5. Vérifier"
+        ]
+      }
+    },
+    {
+      "id": "Q18",
+      "categorie": "Chiffrer",
+      "outil": "Financement",
+      "difficulte": "moyen",
+      "question": "Budget : 493,19 €. Total de financement visé : 500 €. Le financement couvre-t-il le budget ?",
+      "choix": [
+        "Non, il manque 6,81 €",
+        "Oui, 500 € est supérieur à 493,19 €",
+        "On ne peut pas le savoir",
+        "Non, car les deux montants ne sont pas égaux"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "500 − 493,19 = 6,81 € de marge. La dernière étape du financement est de vérifier que le total visé couvre le budget.",
+      "explications_fausses": {
+        "0": "C'est l'inverse : le financement dépasse le budget de 6,81 €.",
+        "2": "On peut le savoir : on compare les deux totaux.",
+        "3": "Ils n'ont pas besoin d'être égaux : le total visé doit être AU MOINS égal au budget."
+      },
+      "carte_mentale": {
+        "titre": "Financement : qui paie ?",
+        "centre": "Financement : qui paie ?",
+        "branches": [
+          {
+            "label": "1. Lister les sources",
+            "enfants": [
+              "Aide d'une structure, vente, partenaire"
+            ]
+          },
+          {
+            "label": "2. Objectif en euros",
+            "enfants": [
+              "Subvention 200 € + gâteaux 300 €"
+            ]
+          },
+          {
+            "label": "3. Contrepartie",
+            "enfants": [
+              "Ce qu'on offre en échange"
+            ]
+          },
+          {
+            "label": "4. Un responsable par source",
+            "enfants": [
+              "Qui s'en occupe ?"
+            ]
+          },
+          {
+            "label": "5. Vérifier",
+            "enfants": [
+              "Total visé 500 € ≥ budget 493,19 €"
+            ]
+          }
+        ],
+        "surligne": [
+          "5. Vérifier"
+        ]
+      }
+    },
+    {
+      "id": "Q19",
+      "categorie": "Chiffrer",
+      "outil": "Financement",
+      "difficulte": "facile",
+      "question": "Dans le financement, qu'est-ce que la « contrepartie » ?",
+      "choix": [
+        "Un deuxième budget",
+        "Ce qu'on offre en échange de l'argent reçu",
+        "Une dépense en plus",
+        "Une amende si on échoue"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "On propose quelque chose en retour : par exemple un bilan et des photos pour la vie du département.",
+      "explications_fausses": {
+        "0": "Ce n'est pas un budget : c'est un engagement envers le financeur.",
+        "2": "Ce n'est pas une dépense mais ce qu'on donne en échange.",
+        "3": "Ce n'est pas une sanction : c'est un échange gagnant-gagnant."
+      },
+      "carte_mentale": {
+        "titre": "Financement : qui paie ?",
+        "centre": "Financement : qui paie ?",
+        "branches": [
+          {
+            "label": "1. Lister les sources",
+            "enfants": [
+              "Aide d'une structure, vente, partenaire"
+            ]
+          },
+          {
+            "label": "2. Objectif en euros",
+            "enfants": [
+              "Subvention 200 € + gâteaux 300 €"
+            ]
+          },
+          {
+            "label": "3. Contrepartie",
+            "enfants": [
+              "Ce qu'on offre en échange"
+            ]
+          },
+          {
+            "label": "4. Un responsable par source",
+            "enfants": [
+              "Qui s'en occupe ?"
+            ]
+          },
+          {
+            "label": "5. Vérifier",
+            "enfants": [
+              "Total visé 500 € ≥ budget 493,19 €"
+            ]
+          }
+        ],
+        "surligne": [
+          "3. Contrepartie"
+        ]
+      }
+    },
+    {
+      "id": "Q20",
+      "categorie": "Chiffrer",
+      "outil": "Plan B",
+      "difficulte": "moyen",
+      "question": "Le financement est insuffisant. Que propose le plan B ?",
+      "choix": [
+        "Annuler le projet",
+        "Réduire le nombre de pizzas et de snacks",
+        "Dépenser quand même et voir après",
+        "Ne rien dire à l'équipe"
+      ],
+      "bonne_reponse": 1,
+      "explication_bonne": "Le plan B adapte le projet plutôt que de l'abandonner : moins de pizzas, matériel emprunté ou fabriqué soi-même.",
+      "explications_fausses": {
+        "0": "Abandonner est ce que le plan B veut éviter.",
+        "2": "Dépenser sans argent crée une dette : il faut ajuster le budget.",
+        "3": "Le plan B se décide en équipe, avec coordination."
+      },
+      "carte_mentale": {
+        "titre": "Plan B",
+        "centre": "Plan B",
+        "branches": [
+          {
+            "label": "Pourquoi ?",
+            "enfants": [
+              "Que faire si ça ne se passe pas comme prévu",
+              "On adapte, on n'abandonne pas"
+            ]
+          },
+          {
+            "label": "Si financement insuffisant",
+            "enfants": [
+              "Réduire pizzas et snacks",
+              "Emprunter lumières et décoration",
+              "Fabriquer le matériel des jeux"
+            ]
+          }
+        ],
+        "surligne": [
+          "Si financement insuffisant",
+          "Réduire pizzas et snacks"
+        ]
+      }
+    }
+  ]
+};
+const app=document.getElementById('app');
+/* ---------- pixel art ---------- */
+const PAL={K:'#14102a',S:'#ffc89a',s:'#e8a070',N:'#8a5226',n:'#5a3216',W:'#fff',T:'#f4f4ff',t:'#c4c8ea',B:'#3a6bff',b:'#1f3a9a',O:'#d4402e',o:'#8a2418',R:'#ff3b4e',Y:'#ffd23f',E:'#d0d4e8',e:'#8a90aa',U:'#8a5cc0',u:'#5a3a8a',D:'#3a3a5a',G:'#46d36b',g:'#1f8a3c',L:'#9fd8ff'};
+function sprite(rows,px,cls=''){const w=rows[0].length,h=rows.length;let r='';
+ rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(PAL[c])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[c]}"/>`}));
+ return `<svg class="${cls}" width="${w*px}" height="${h*px}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${r}</svg>`}
+const HERO=["................","....KKKKKKK.....","...KNNNNNNNK....","..KNNnNNNNnNK...","..KNNNNNNNNNK...","..KNSSSSSSSNK...","..KSSSSSSSSSK...","..KSSKSSSKSSK...","..KSSSSSSSSSK...","...KSSSRRSSK....","....KKSSSKK.....","..KOOTTTTTTTK...","..KOOTTTtTTTKS..","..KOoTTTtTTTKK..","..KOoTTTTTTK....","...KKBBBBBBK....","....KBBBbBBK....","....KBBK.KBBK...","....KBBK.KBBK...","...KKKKK.KKKKK.."];
+const SLIME=["................","....KKKKKKK.....","...KEEEEEEEK....","..KEEeEEEeEEK...","..KEEEEEEEEEK...","..KESSSSSSSEK...","..KSKKKSKKKSK...","..KSKLKSKLKSK...","..KSKKKSKKKSK...","..KSSSSSSSSSK...","...KSSSsSSSK....","....KKSSSKK.....","..KUUUWRWUUUK...","..KUUUURUUUUK...",".KUUuUURUUuUUKGG",".KUUuUURUUuUUKGg",".KUUUUURUUUUUKGG","..KKUUUUUUUKK...","....KDDK.KDDK...","...KKKKK.KKKKK.."];
+const HEART=["01100110","11111111","11111111","11111111","01111110","00111100","00011000"];
+function heart(on){const rows=HEART.map(r=>r);let r='';
+ rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='1')r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${on?(x<3&&y<2?'#ff9aa5':'#ff3b4e'):'#444'}"/>`}));
+ return `<svg width="24" height="21" viewBox="0 0 8 7" shape-rendering="crispEdges">${r}</svg>`}
+const BG=(function(){
+ let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+ const W=225,H=50,px=Array.from({length:H},()=>Array(W).fill(null));
+ const bands=['#1e1458','#2e2284','#4a3cb4','#7a64d8','#e88a9a','#ffc08a'];
+ for(let y=0;y<34;y++){const b=y/34*6,i=Math.min(5,b|0),f=b-i;for(let x=0;x<W;x++){let c=bands[i];if(i<5&&f>.7&&(x+y)%2===0)c=bands[i+1];px[y][x]=c}}
+ for(let k=0;k<26;k++){px[rnd()*14|0][rnd()*W|0]='#fff'}
+ for(let y=-10;y<=10;y++)for(let x=-10;x<=10;x++){if(x*x+y*y<=100){const Y=26+y;if(Y>=0&&Y<38)px[Y][178+x]=(y>3&&y%3===0)?'#ffa86a':'#ffe27a'}}
+ for(let x=0;x<W;x++){const h=Math.round(30-6*Math.sin(x/17)-4*Math.sin(x/7+1));for(let y=h;y<40;y++)px[y][x]='#3a2a80'}
+ for(let x=0;x<W;x++){const h=Math.round(34-3*Math.sin(x/11+2)-2*Math.sin(x/5));for(let y=h;y<40;y++)px[y][x]='#2a1d66'}
+ const rect=(x0,y0,x1,y1,c)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)px[y][x]=c};
+ rect(88,22,138,40,'#171040');rect(106,19,120,22,'#2a1d66');rect(108,14,118,19,'#171040');rect(112,8,114,14,'#171040');rect(114,8,120,11,'#ff3b4e');
+ for(let r=0;r<2;r++)for(let c=0;c<6;c++)rect(92+c*8,25+r*7,96+c*8,28+r*7,(c+r)%3===0?'#171040':'#ffd23f');
+ rect(110,33,116,40,'#3a2a80');rect(111,15,115,18,'#ffd23f');
+ [[60,0],[165,1],[200,0]].forEach(([x])=>{rect(x+2,30,x+4,40,'#3a2a14');rect(x-2,22,x+8,31,'#1f6a3a');rect(x,19,x+6,22,'#1f6a3a');rect(x-2,22,x+1,24,'#2e8a4a')});
+ rect(0,38,W,50,'#6b4a2b');rect(0,38,W,40,'#46d36b');rect(0,40,W,42,'#2e8a4a');
+ for(let x=0;x<W;x+=3){if(rnd()<.5)px[37][x]='#46d36b'}
+ for(let k=0;k<70;k++){px[43+(rnd()*7|0)][rnd()*W|0]=rnd()<.5?'#5a3c20':'#7e5a36'}
+ let s='';for(let y=0;y<H;y++){let x=0;while(x<W){const c=px[y][x];let x2=x+1;while(x2<W&&px[y][x2]===c)x2++;if(c)s+=`<rect x="${x}" y="${y}" width="${x2-x}" height="1" fill="${c}"/>`;x=x2}}
+ return `<svg class="bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">${s}</svg>`})();
+/* ---------- chiptune ---------- */
+let AC=null,sound=true;
+function beep(notes,type='square',dur=.09){if(!sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=.06;
+ const t=AC.currentTime+i*dur;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur)})}catch(e){}}
+const SFX={ok:()=>beep([523,659,784,1047]),ko:()=>beep([220,185,147],'sawtooth',.14),win:()=>beep([523,659,784,659,784,1047,1319],'square',.12),lose:()=>beep([392,311,262,196],'sawtooth',.2),click:()=>beep([880],'square',.05)};
+document.getElementById('snd').onclick=e=>{sound=!sound;e.target.textContent=sound?'♪ ON':'♪ OFF'};
+/* ---------- utils ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function wrap(txt,max){const w=txt.split(' ');const L=[];let c='';for(const x of w){if((c+' '+x).trim().length>max){L.push(c);c=x}else c=(c+' '+x).trim()}if(c)L.push(c);return L}
+/* ---------- mind map (pixel) ---------- */
+function mm(m,o={}){
+ const o2=Object.assign({W:1100,BW:190,KW:200,CW:170,LH:13,bx:225,kx:450,wb:17,wk:17,wc:15,fs:9,title:null},o);const hl=new Set(m.surligne),W=o2.W,cx=W/2,BW=o2.BW,KW=o2.KW,CW=o2.CW,LH=o2.LH,gapK=8,gapG=16,bx=o2.bx,kx=o2.kx;
+ const mk=(label,w)=>{const L=wrap(label,w===CW?o2.wc:w===BW?o2.wb:o2.wk);return{label,L,h:L.length*LH+14}};
+ const sides=[[],[]];m.branches.forEach((b,i)=>{const B=mk(b.label,BW);const K=b.enfants.map(c=>mk(c,KW));
+  const kh=K.reduce((a,k)=>a+k.h,0)+gapK*Math.max(0,K.length-1);sides[i%2].push({B,K,g:Math.max(kh,B.h)})});
+ const tot=s=>s.reduce((a,x)=>a+x.g+gapG,-gapG);
+ const H=Math.max(tot(sides[0]),tot(sides[1]),120)+30,cy=H/2;let out='';
+ const box=(x,y,w,n,fill,stroke,glow)=>{let s=`<g ${glow?'class="glow"':''}><rect x="${x-w/2+3}" y="${y-n.h/2+3}" width="${w}" height="${n.h}" fill="#000"/><rect x="${x-w/2}" y="${y-n.h/2}" width="${w}" height="${n.h}" fill="${fill}" stroke="${stroke}" stroke-width="3"/><rect x="${x-w/2+3}" y="${y-n.h/2+3}" width="${w-6}" height="3" fill="rgba(255,255,255,.25)"/>`;
+  s+=`<text text-anchor="middle" fill="#fff" font-size="${o2.fs}">`+n.L.map((l,k)=>`<tspan x="${x}" y="${y-(n.L.length-1)*LH/2+k*LH+3}">${esc(l)}</tspan>`).join('')+`</text></g>`;return s};
+ const line=(x1,y1,x2,y2,on)=>{const mx=Math.round((x1+x2)/2);return `<path d="M${x1} ${y1}H${mx}V${y2}H${x2}" fill="none" stroke="${on?'#ffd23f':'#5f6fe0'}" stroke-width="${on?4:3}"/>`};
+ let lines='',boxes='';
+ sides.forEach((s,si)=>{const d=si?-1:1;let y=cy-tot(s)/2;
+  s.forEach(x=>{const by=y+x.g/2,bX=cx+d*bx,bon=hl.has(x.B.label);
+   lines+=line(cx+d*CW/2,cy,bX-d*BW/2,by,bon);
+   boxes+=box(bX,by,BW,x.B,bon?'#1f8a4c':'#2a3acd',bon?'#ffd23f':'#fff',bon);
+   const kh=x.K.reduce((a,k)=>a+k.h,0)+gapK*Math.max(0,x.K.length-1);let ky=by-kh/2;
+   x.K.forEach(k=>{const kyc=ky+k.h/2,kX=cx+d*kx,kon=hl.has(k.label);
+    lines+=line(bX+d*BW/2,by,kX-d*KW/2,kyc,kon);
+    boxes+=box(kX,kyc,KW,k,kon?'#1f8a4c':'#10104a',kon?'#ffd23f':'#8f9bff',kon);ky+=k.h+gapK});
+   y+=x.g+gapG})});
+ const cn=mk(m.centre,CW);cn.h=Math.max(cn.h,44);
+ boxes+=box(cx,cy,CW,cn,hl.has(m.centre)?'#1f8a4c':'#c03070',hl.has(m.centre)?'#ffd23f':'#fff',hl.has(m.centre));
+ return `<div class="map"><div class="t">★ ${esc(o2.title||('CARTE MENTALE : '+m.titre))}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte mentale ${esc(m.titre)}">${lines}${boxes}</svg></div>`}
+/* ---------- game ---------- */
+let st,typer;
+function scene(){return `<div class="scene" id="scene">${BG}
+ <div class="hp" id="hphero">ÉLÈVE<div class="hpbar"><i style="width:${st.lives/3*100}%"></i></div></div>
+ <div class="hp" id="hpboss">PROF<div class="hpbar"><i style="width:${(st.qs.length-st.i)/st.qs.length*100}%"></i></div></div>
+ <div class="sprite idle" id="hero">${sprite(HERO,6)}</div><div class="sprite idle" id="boss" style="animation-delay:-.5s">${sprite(SLIME,6)}</div></div>`}
+function fx(ok){const sc=document.getElementById('scene');const atk=document.getElementById(ok?'hero':'boss'),tg=document.getElementById(ok?'boss':'hero');
+ atk.classList.remove('idle');atk.classList.add(ok?'lungeR':'lungeL');
+ setTimeout(()=>{tg.classList.remove('idle');tg.classList.add('hit');
+  const r=tg.getBoundingClientRect(),s=sc.getBoundingClientRect(),cx=r.left-s.left+r.width/2;
+  const d=document.createElement('div');d.className='dmg '+(ok?'good':'bad');d.textContent=ok?'+10':'-1 ♥';d.style.left=cx+'px';d.style.top=(r.top-s.top)+'px';sc.appendChild(d);
+  for(let i=0;i<12;i++){const p=document.createElement('i');p.className='pt';p.style.left=cx+'px';p.style.top=(r.top-s.top+r.height/2)+'px';p.style.setProperty('--dx',((Math.random()-.5)*160|0)+'px');p.style.setProperty('--dy',((Math.random()-.8)*120|0)+'px');p.style.background=ok?'#ffd23f':'#ff4d5e';sc.appendChild(p)}
+  setTimeout(()=>sc.querySelectorAll('.dmg,.pt').forEach(e=>e.remove()),1000)},250)}
+function start(){st={qs:shuffle(DATA.questions),i:0,score:0,lives:3};show()}
+function show(){
+ if(st.lives<=0||st.i>=st.qs.length)return end();
+ const q=st.qs[st.i],order=shuffle(q.choix.map((_,i)=>i));
+ app.innerHTML=`<div class="win hud"><span>SCORE ${String(st.score).padStart(4,'0')}</span><span>Q ${st.i+1}/${st.qs.length}</span><span>${[0,1,2].map(k=>heart(k<st.lives)).join('')}</span></div>${scene()}
+ <div class="win"><div class="tag">${esc(DATA.categories[q.categorie]).toUpperCase()} · ${esc(q.outil)}</div><h2 id="qt"></h2>
+ <div class="choices">${order.map((k,n)=>`<button class="c" data-k="${k}"><span class="L">${'ABCD'[n]}</span>${esc(q.choix[k])}</button>`).join('')}</div><div id="fb"></div></div>`;
+ const qt=document.getElementById('qt');let n=0;clearInterval(typer);
+ typer=setInterval(()=>{n+=2;qt.textContent=q.question.slice(0,n);if(n>=q.question.length)clearInterval(typer)},20);
+ app.querySelectorAll('button.c').forEach(b=>b.onclick=()=>answer(q,+b.dataset.k))}
+function answer(q,k){
+ clearInterval(typer);document.getElementById('qt').textContent=q.question;
+ const ok=k===q.bonne_reponse;
+ if(ok){st.score+=10;SFX.ok()}else{st.lives--;SFX.ko()}
+ fx(ok);document.querySelector('#hphero i').style.width=st.lives/3*100+'%';document.querySelector('#hpboss i').style.width=(st.qs.length-st.i-(ok?1:0))/st.qs.length*100+'%';
+ app.querySelectorAll('button.c').forEach(b=>{b.disabled=true;const v=+b.dataset.k;if(v===q.bonne_reponse)b.classList.add('ok');else if(v===k)b.classList.add('ko')});
+ const last=st.lives<=0||st.i+1>=st.qs.length;
+ const fb=document.getElementById('fb');
+ fb.innerHTML=(ok?
+ `<div class="fb ok"><h3>★ COUP CRITIQUE ! +10</h3><p>${esc(q.explication_bonne)}</p></div>`:
+ `<div class="fb ko"><h3>✖ AÏE ! −1 VIE</h3><p><b>POURQUOI C'EST FAUX :</b> ${esc(q.explications_fausses[k])}</p><p><b>BONNE RÉPONSE :</b> ${esc(q.choix[q.bonne_reponse])}. ${esc(q.explication_bonne)}</p></div>`)+mm(q.carte_mentale);
+ const nb=document.createElement('button');nb.className='btn';nb.textContent=last?'▶ RÉSULTAT':'▶ SUIVANT';nb.onclick=()=>{SFX.click();st.i++;show()};
+ fb.appendChild(nb);fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function end(){const won=st.lives>0;won?SFX.win():SFX.lose();
+ app.innerHTML=`<div class="win center"><h1>${won?'VICTOIRE !':'GAME OVER'}</h1>${won?sprite(HERO,10,'idle'):sprite(SLIME,10,'idle')}
+ <p>SCORE : ${st.score} / ${st.qs.length*10}</p><p class="sm">${won?'Tu maîtrises les outils de gestion de projet !':'Le prof a gagné cette fois. Révise la carte ci-dessous et retente !'}</p><button class="btn" id="r">▶ REJOUER</button></div>
+ <div class="win"><p class="sm" style="margin-top:0">RÉVISION FINALE : tout le kit en une carte mentale.</p>${mm(DATA.carte_finale,{W:1200,BW:200,KW:270,CW:160,LH:15,bx:200,kx:457,wb:17,wk:22,wc:13,fs:11,title:'RÉCAP : TOUT LE KIT EN UNE CARTE'})}</div>`;
+ document.getElementById('r').onclick=()=>{SFX.click();start()}}
+function home(){st={qs:DATA.questions,i:0,score:0,lives:3};
+ app.innerHTML=`<div class="scene tall" id="scene">${BG}<div class="logo">GAME &amp;<br>CONNECT</div>
+ <div class="sprite idle" id="hero" style="left:14%">${sprite(HERO,8)}</div><div class="sprite idle" id="boss" style="right:14%;animation-delay:-.5s">${sprite(SLIME,8)}</div></div>
+ <div class="win center"><p class="sm">${esc(DATA.titre)}</p><p class="sm">${DATA.questions.length} QUESTIONS · 3 VIES<br>Chaque erreur déclenche une carte mentale pour comprendre.</p><button class="btn press" id="s">▶ PRESS START</button></div>`;
+ document.getElementById('s').onclick=()=>{SFX.click();start()}}
+home();
+</script></body></html>
